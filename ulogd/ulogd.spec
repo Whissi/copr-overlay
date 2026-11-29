@@ -1,6 +1,9 @@
+%global selinuxtype targeted
+%global selinuxmodulename ulogd_service
+
 Name:           ulogd
 Version:        2.0.9
-Release:        3%{?dist}.whissi
+Release:        4%{?dist}.whissi
 Summary:        Userspace logging daemon for Netfilter
 License:        GPL-2.0-only AND GPL-2.0-or-later
 URL:            https://www.netfilter.org/projects/ulogd/
@@ -10,6 +13,7 @@ Source2:        ulogd.conf
 Source3:        ulogd.logrotate
 Source4:        README.Fedora
 Source5:        sqlite-packets.sql
+Source6:        %{selinuxmodulename}.te
 Patch0:         ulogd-pgsql-no-oids.patch
 
 BuildRequires:  gcc
@@ -21,7 +25,10 @@ BuildRequires:  pkgconfig(sqlite3)
 BuildRequires:  mariadb-connector-c-devel
 BuildRequires:  pkgconfig(libpq)
 BuildRequires:  systemd-rpm-macros
+BuildRequires:  selinux-policy-devel
+BuildRequires:  bzip2
 Requires:       logrotate
+Requires:       (%{name}-selinux = %{version}-%{release} if selinux-policy-%{selinuxtype})
 # Match upstream's minimum version; the SONAME alone does not encode it.
 Requires:       libnetfilter_log%{?_isa} >= 1.0.2
 %{?systemd_requires}
@@ -31,6 +38,19 @@ ulogd receives Netfilter packet and connection tracking events and writes them
 to configurable outputs. This package includes NFLOG and NFCT inputs, text
 outputs, a default NFLOG-to-file configuration, and a systemd service.
 Database outputs are available as optional subpackages.
+
+%package selinux
+Summary:        SELinux policy supplement for the ulogd service
+License:        GPL-2.0-only
+BuildArch:      noarch
+Requires:       selinux-policy-%{selinuxtype}
+Requires(post): selinux-policy-%{selinuxtype}
+%{?selinux_requires_min}
+
+%description selinux
+Additional SELinux permission for systemd to start ulogd in its confined
+domain with NoNewPrivileges enabled. The base ulogd policy is provided by
+Fedora's selinux-policy package.
 
 %package sqlite
 Summary:        SQLite output plugin for ulogd
@@ -59,6 +79,8 @@ A database server is not installed.
 %autosetup -p1
 cp %{SOURCE4} README.Fedora
 cp %{SOURCE5} doc/sqlite-packets.sql
+mkdir selinux
+cp -p %{SOURCE6} selinux/
 
 %build
 %configure --with-ulogd2libdir=%{_libdir}/ulogd \
@@ -66,6 +88,8 @@ cp %{SOURCE5} doc/sqlite-packets.sql
     --enable-sqlite3 --enable-mysql --with-mysql-config=%{_bindir}/mariadb_config \
     --enable-pgsql --disable-dbi --disable-pcap --disable-json
 %make_build
+%make_build -C selinux -f %{_datadir}/selinux/devel/Makefile %{selinuxmodulename}.pp
+bzip2 -9 selinux/%{selinuxmodulename}.pp
 
 %install
 %make_install
@@ -76,6 +100,8 @@ install -Dpm 0600 %{SOURCE2} %{buildroot}%{_sysconfdir}/ulogd.conf
 sed -i 's|@LIBDIR@|%{_libdir}|g' %{buildroot}%{_sysconfdir}/ulogd.conf
 install -Dpm 0644 %{SOURCE3} %{buildroot}%{_sysconfdir}/logrotate.d/ulogd
 install -dm 0750 %{buildroot}%{_localstatedir}/log/ulogd
+install -Dpm 0644 selinux/%{selinuxmodulename}.pp.bz2 \
+    %{buildroot}%{_datadir}/selinux/packages/%{selinuxtype}/%{selinuxmodulename}.pp.bz2
 
 %check
 %make_build check
@@ -95,6 +121,15 @@ done
 
 %postun
 %systemd_postun_with_restart ulogd.service
+
+# This supplement does not change file contexts, so no relabeling is needed.
+%post selinux
+%selinux_modules_install -s %{selinuxtype} %{_datadir}/selinux/packages/%{selinuxtype}/%{selinuxmodulename}.pp.bz2
+
+%postun selinux
+if [ "$1" -eq 0 ]; then
+    %selinux_modules_uninstall -s %{selinuxtype} %{selinuxmodulename}
+fi
 
 %files
 %license COPYING
@@ -118,6 +153,11 @@ done
 %{_libdir}/ulogd/ulogd_output_GRAPHITE.so
 %{_libdir}/ulogd/ulogd_output_IPFIX.so
 
+%files selinux
+%license COPYING
+%{_datadir}/selinux/packages/%{selinuxtype}/%{selinuxmodulename}.pp.bz2
+%ghost %verify(not md5 size mode mtime) %{_sharedstatedir}/selinux/%{selinuxtype}/active/modules/200/%{selinuxmodulename}
+
 %files sqlite
 %doc doc/sqlite3.table doc/sqlite-packets.sql
 %{_libdir}/ulogd/ulogd_output_SQLITE3.so
@@ -131,6 +171,9 @@ done
 %{_libdir}/ulogd/ulogd_output_PGSQL.so
 
 %changelog
+* Sun Nov 29 2026 Thomas Deutschmann <whissi@whissi.de> - 2.0.9-4.whissi
+- Add SELinux policy supplement to allow service startup with NoNewPrivileges
+
 * Mon Nov 23 2026 Thomas Deutschmann <whissi@whissi.de> - 2.0.9-3.whissi
 - Rebuild from Git-managed packaging sources
 

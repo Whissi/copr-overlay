@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-only
+policy_module(ulogd_service, 1.0.0)
+
+gen_require(`
+    type init_t;
+    type ulogd_t;
+')
+
+# The service uses NoNewPrivileges=yes; retain its transition into ulogd_t.
+allow init_t ulogd_t:process2 nnp_transition;
