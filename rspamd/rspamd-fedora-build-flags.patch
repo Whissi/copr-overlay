@@ -1,0 +1,17 @@
+Subject: Preserve distribution optimization and frame-pointer flags
+
+diff --git a/cmake/Toolset.cmake b/cmake/Toolset.cmake
+index c3cc2f5..8e6fabf 100644
+--- a/cmake/Toolset.cmake
++++ b/cmake/Toolset.cmake
+@@ -189,8 +189,8 @@ if (COMPILER_GCC)
+     set (CMAKE_C_FLAGS_RELWITHDEBINFO      "${CMAKE_C_FLAGS_RELEASE} -O2 ${COMPILER_FAST_MATH} ${COMPILER_DEBUG_FLAGS}")
+     set (CMAKE_CXX_FLAGS_RELWITHDEBINFO    "${CMAKE_CXX_FLAGS_RELEASE} -O2 ${COMPILER_FAST_MATH} ${COMPILER_DEBUG_FLAGS} ${CXX_COMMON_FLAGS}")
+ 
+-    set (CMAKE_C_FLAGS_RELEASE         "${CMAKE_C_FLAGS_RELEASE} -O3 ${COMPILER_FAST_MATH} -fomit-frame-pointer")
+-    set (CMAKE_CXX_FLAGS_RELEASE       "${CMAKE_CXX_FLAGS_RELEASE} -O3 ${COMPILER_FAST_MATH} -fomit-frame-pointer  ${CXX_COMMON_FLAGS}")
++    set (CMAKE_C_FLAGS_RELEASE         "${CMAKE_C_FLAGS_RELEASE} ${COMPILER_FAST_MATH}")
++    set (CMAKE_CXX_FLAGS_RELEASE       "${CMAKE_CXX_FLAGS_RELEASE} ${COMPILER_FAST_MATH}  ${CXX_COMMON_FLAGS}")
+ 
+     if (ENABLE_FULL_DEBUG MATCHES "ON")
+         if (ENABLE_ANALYZER MATCHES "ON")

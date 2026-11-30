@@ -1,0 +1,31 @@
+diff --git a/test/CMakeLists.txt b/test/CMakeLists.txt
+index a99066a..f0cf36f 100644
+--- a/test/CMakeLists.txt
++++ b/test/CMakeLists.txt
+@@ -20,7 +20,8 @@ set(RSPAMD_TEST_SOURCES
+ 
+ # Main C test executable
+ add_executable(rspamd-test ${RSPAMD_TEST_SOURCES})
+-target_compile_definitions(rspamd-test PRIVATE RSPAMD_TEST)
++target_compile_definitions(rspamd-test PRIVATE RSPAMD_TEST
++        RSPAMD_TEST_LANGUAGES_DIR="${CMAKE_SOURCE_DIR}/contrib/languages-data")
+ target_link_libraries(rspamd-test PRIVATE rspamd-server)
+ RspamdLinkJemalloc(rspamd-test)
+ set_target_properties(rspamd-test PROPERTIES
+diff --git a/test/rspamd_test_suite.c b/test/rspamd_test_suite.c
+index e826404..6d51a61 100644
+--- a/test/rspamd_test_suite.c
++++ b/test/rspamd_test_suite.c
+@@ -34,6 +34,12 @@ int main(int argc, char **argv)
+ 	memset(rspamd_main, 0, sizeof(struct rspamd_main));
+ 	rspamd_main->server_pool = rspamd_mempool_new(rspamd_mempool_suggest_size(), NULL, 0);
+ 	cfg = rspamd_config_new(RSPAMD_CONFIG_INIT_DEFAULT);
++	/* Use source fixtures when testing without an installed Rspamd. */
++	cfg->cfg_ucl_obj = ucl_object_typed_new(UCL_OBJECT);
++	ucl_object_t *lang_detection = ucl_object_typed_new(UCL_OBJECT);
++	ucl_object_insert_key(lang_detection,
++			ucl_object_fromstring(RSPAMD_TEST_LANGUAGES_DIR), "languages", 0, false);
++	ucl_object_insert_key(cfg->cfg_ucl_obj, lang_detection, "lang_detection", 0, false);
+ 	cfg->libs_ctx = rspamd_init_libs();
+ 	/* More aggressive GC, workaround for 'not enough memory' test failures */
+ 	cfg->lua_gc_step *= 2;

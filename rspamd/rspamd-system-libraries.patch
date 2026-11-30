@@ -1,0 +1,456 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b815893..556196f 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -141,7 +141,6 @@ include_directories(
+         "${CMAKE_SOURCE_DIR}/contrib/aho-corasick"
+         "${CMAKE_SOURCE_DIR}/contrib/lc-btrie"
+         "${CMAKE_SOURCE_DIR}/contrib/lua-lpeg"
+-        "${CMAKE_SOURCE_DIR}/contrib/frozen/include"
+         "${CMAKE_SOURCE_DIR}/contrib/fu2/include"
+         "${CMAKE_SOURCE_DIR}/src/libserver/fasttext"
+         "${CMAKE_BINARY_DIR}/src" # Stored in the binary dir
+@@ -296,7 +295,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_C_OPT_FLAGS} ${CMAKE_CXX_FLAGS}")
+ # Define macros for compilation
+ add_definitions(-DHAVE_CONFIG_H)
+ add_definitions(-DDOCTEST_CONFIG_NO_MULTI_LANE_ATOMICS)
+-add_definitions(-DFMT_HEADER_ONLY)
++find_package(fmt 12.1.0 REQUIRED)
+ # Workaround for https://github.com/onqtam/doctest/issues/356
+ add_definitions(-DDOCTEST_CONFIG_USE_STD_HEADERS)
+ add_definitions(-DU_CHARSET_IS_UTF8)
+diff --git a/cmake/AddDependencySubdirectories.cmake b/cmake/AddDependencySubdirectories.cmake
+index 215024c..909e140 100644
+--- a/cmake/AddDependencySubdirectories.cmake
++++ b/cmake/AddDependencySubdirectories.cmake
+@@ -18,8 +18,9 @@ function(AddDependencySubdirectories)
+     add_subdirectory(contrib/fpconv)
+     add_subdirectory(contrib/lc-btrie)
+     add_subdirectory(contrib/libottery)
+-    add_subdirectory(contrib/simdutf)
+-    include_directories(BEFORE "${CMAKE_SOURCE_DIR}/contrib/simdutf/include")
++    pkg_check_modules(SIMDUTF REQUIRED IMPORTED_TARGET simdutf>=5.6.3)
++    add_library(rspamd-simdutf STATIC src/libutil/cxx/rspamd-simdutf.cxx)
++    target_link_libraries(rspamd-simdutf PUBLIC PkgConfig::SIMDUTF)
+ 
+     # Configure zstd
+     if (SYSTEM_ZSTD MATCHES "OFF")
+@@ -32,7 +33,9 @@ function(AddDependencySubdirectories)
+ 
+     # Optional dependencies based on configuration
+     if (ENABLE_SNOWBALL)
+-        add_subdirectory(contrib/snowball)
++        find_library(STEMMER_LIBRARY NAMES stemmer REQUIRED)
++        add_library(stemmer INTERFACE)
++        target_link_libraries(stemmer INTERFACE ${STEMMER_LIBRARY})
+         set(WITH_SNOWBALL 1 PARENT_SCOPE)
+     endif ()
+ 
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 805aa91..3d0e8da 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -257,7 +257,7 @@ if (WITH_BLAS)
+ endif ()
+ 
+ # Link all required system libraries
+-target_link_libraries(rspamd-server PUBLIC ${RSPAMD_REQUIRED_LIBRARIES})
++target_link_libraries(rspamd-server PUBLIC ${RSPAMD_REQUIRED_LIBRARIES} fmt::fmt)
+ 
+ # libserver is the only place that calls into jemalloc directly (mallctl and
+ # friends), so it must resolve those symbols at link time
+diff --git a/src/client/rspamc.cxx b/src/client/rspamc.cxx
+index f2f6231..24e736b 100644
+--- a/src/client/rspamc.cxx
++++ b/src/client/rspamc.cxx
+@@ -36,8 +36,8 @@
+ 
+ #include "frozen/string.h"
+ #include "frozen/unordered_map.h"
+-#include "contrib/fmt/include/fmt/format.h"
+-#include "contrib/fmt/include/fmt/color.h"
++#include "fmt/format.h"
++#include "fmt/color.h"
+ #include "libutil/cxx/file_util.hxx"
+ #include "libutil/cxx/util.hxx"
+ 
+diff --git a/src/libmime/lang_detection_fasttext.cxx b/src/libmime/lang_detection_fasttext.cxx
+index 9dd353d..483a6be 100644
+--- a/src/libmime/lang_detection_fasttext.cxx
++++ b/src/libmime/lang_detection_fasttext.cxx
+@@ -20,7 +20,7 @@
+ #include "libserver/logger.h"
+ #include "libserver/maps/map.h"
+ #include "libserver/maps/map_private.h"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ #include "stat_api.h"
+ #include "libserver/word.h"
+ #include <string_view>
+diff --git a/src/libserver/backtrace.cxx b/src/libserver/backtrace.cxx
+index 5ebde67..8b18459 100644
+--- a/src/libserver/backtrace.cxx
++++ b/src/libserver/backtrace.cxx
+@@ -19,7 +19,7 @@
+ #ifdef BACKWARD_ENABLE
+ 
+ #include "contrib/backward-cpp/backward.hpp"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ #include "logger.h"
+ 
+ namespace rspamd {
+diff --git a/src/libserver/cfg_rcl.cxx b/src/libserver/cfg_rcl.cxx
+index 8030bcc..8193fb7 100644
+--- a/src/libserver/cfg_rcl.cxx
++++ b/src/libserver/cfg_rcl.cxx
+@@ -34,7 +34,7 @@
+ #include <algorithm>// for std::transform
+ #include <memory>
+ #include "contrib/ankerl/unordered_dense.h"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ #include "libutil/cxx/util.hxx"
+ #include "libutil/cxx/file_util.hxx"
+ #include "frozen/unordered_set.h"
+diff --git a/src/libserver/cfg_utils.cxx b/src/libserver/cfg_utils.cxx
+index 8d406be..eb81728 100644
+--- a/src/libserver/cfg_utils.cxx
++++ b/src/libserver/cfg_utils.cxx
+@@ -70,11 +70,11 @@
+ #include <string>
+ #include <string_view>
+ #include <vector>
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ #include "cxx/util.hxx"
+ #include "frozen/unordered_map.h"
+ #include "frozen/string.h"
+-#include "contrib/expected/expected.hpp"
++#include "tl/expected.hpp"
+ #include "contrib/ankerl/unordered_dense.h"
+ 
+ #include "libserver/task.h"
+diff --git a/src/libserver/css/css_parser.cxx b/src/libserver/css/css_parser.cxx
+index 1a258bb..39d9b90 100644
+--- a/src/libserver/css/css_parser.cxx
++++ b/src/libserver/css/css_parser.cxx
+@@ -20,7 +20,7 @@
+ #include "css_rule.hxx"
+ #include "css_util.hxx"
+ #include "css.hxx"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ 
+ #include <vector>
+ #include <unicode/utf8.h>
+diff --git a/src/libserver/css/css_parser.hxx b/src/libserver/css/css_parser.hxx
+index 245c60b..8f46996 100644
+--- a/src/libserver/css/css_parser.hxx
++++ b/src/libserver/css/css_parser.hxx
+@@ -27,7 +27,7 @@
+ #include "function2/function2.hpp"
+ #include "css_tokeniser.hxx"
+ #include "parse_error.hxx"
+-#include "contrib/expected/expected.hpp"
++#include "tl/expected.hpp"
+ #include "logger.h"
+ 
+ /* Forward declaration */
+diff --git a/src/libserver/css/css_property.hxx b/src/libserver/css/css_property.hxx
+index b017d25..fed298a 100644
+--- a/src/libserver/css/css_property.hxx
++++ b/src/libserver/css/css_property.hxx
+@@ -21,7 +21,7 @@
+ #include <string>
+ #include "css_tokeniser.hxx"
+ #include "parse_error.hxx"
+-#include "contrib/expected/expected.hpp"
++#include "tl/expected.hpp"
+ 
+ namespace rspamd::css {
+ 
+diff --git a/src/libserver/css/css_selector.cxx b/src/libserver/css/css_selector.cxx
+index da35950..337bfdf 100644
+--- a/src/libserver/css/css_selector.cxx
++++ b/src/libserver/css/css_selector.cxx
+@@ -18,7 +18,7 @@
+ #include "css.hxx"
+ #include "libserver/html/html.hxx"
+ #include "libserver/html/html_tag.hxx"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ #define DOCTEST_CONFIG_IMPLEMENTATION_IN_DLL
+ #include "doctest/doctest.h"
+ 
+diff --git a/src/libserver/css/css_value.cxx b/src/libserver/css/css_value.cxx
+index 6bb3bfc..16fe877 100644
+--- a/src/libserver/css/css_value.cxx
++++ b/src/libserver/css/css_value.cxx
+@@ -20,7 +20,7 @@
+ #include "frozen/string.h"
+ #include "libutil/util.h"
+ #include "contrib/ankerl/unordered_dense.h"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ 
+ #define DOCTEST_CONFIG_IMPLEMENTATION_IN_DLL
+ #include "doctest/doctest.h"
+diff --git a/src/libserver/css/css_value.hxx b/src/libserver/css/css_value.hxx
+index 6491f51..8585065 100644
+--- a/src/libserver/css/css_value.hxx
++++ b/src/libserver/css/css_value.hxx
+@@ -26,7 +26,7 @@
+ #include <iosfwd>
+ #include "parse_error.hxx"
+ #include "css_parser.hxx"
+-#include "contrib/expected/expected.hpp"
++#include "tl/expected.hpp"
+ 
+ namespace rspamd::css {
+ 
+diff --git a/src/libserver/fasttext/CMakeLists.txt b/src/libserver/fasttext/CMakeLists.txt
+index 96362c3..10614a7 100644
+--- a/src/libserver/fasttext/CMakeLists.txt
++++ b/src/libserver/fasttext/CMakeLists.txt
+@@ -6,8 +6,9 @@ target_include_directories(rspamd-fasttext PRIVATE
+ 	"${CMAKE_SOURCE_DIR}/src/libutil"
+ 	"${CMAKE_SOURCE_DIR}/contrib/expected"
+ 	"${CMAKE_SOURCE_DIR}/contrib/ankerl"
+-	"${CMAKE_SOURCE_DIR}/contrib/fmt/include"
+ 	"${CMAKE_BINARY_DIR}/src")
+ set_target_properties(rspamd-fasttext PROPERTIES
+ 	CXX_STANDARD 20
+ 	CXX_STANDARD_REQUIRED ON)
++
++target_link_libraries(rspamd-fasttext PRIVATE fmt::fmt)
+diff --git a/src/libserver/fasttext/fasttext_shim.cxx b/src/libserver/fasttext/fasttext_shim.cxx
+index 834b4bf..6b5388d 100644
+--- a/src/libserver/fasttext/fasttext_shim.cxx
++++ b/src/libserver/fasttext/fasttext_shim.cxx
+@@ -16,7 +16,7 @@
+ 
+ #include "fasttext_shim.h"
+ #include "libutil/cxx/file_util.hxx"
+-#include "fmt/base.h"
++#include "fmt/format.h"
+ #include "contrib/ankerl/unordered_dense.h"
+ 
+ #include <unicode/utf8.h>
+diff --git a/src/libserver/fasttext/fasttext_shim.h b/src/libserver/fasttext/fasttext_shim.h
+index 80b661d..167f6f4 100644
+--- a/src/libserver/fasttext/fasttext_shim.h
++++ b/src/libserver/fasttext/fasttext_shim.h
+@@ -24,7 +24,7 @@
+ #include <vector>
+ #include <memory>
+ 
+-#include "contrib/expected/expected.hpp"
++#include "tl/expected.hpp"
+ #include "libutil/cxx/error.hxx"
+ 
+ namespace rspamd::fasttext {
+diff --git a/src/libserver/html/html.cxx b/src/libserver/html/html.cxx
+index bc0802b..ef170c0 100644
+--- a/src/libserver/html/html.cxx
++++ b/src/libserver/html/html.cxx
+@@ -37,9 +37,9 @@
+ #include "html_tag.hxx"
+ #include "html_url.hxx"
+ 
+-#include "contrib/frozen/include/frozen/unordered_map.h"
+-#include "contrib/frozen/include/frozen/string.h"
+-#include "contrib/fmt/include/fmt/core.h"
++#include "frozen/unordered_map.h"
++#include "frozen/string.h"
++#include "fmt/core.h"
+ #include "contrib/ankerl/unordered_dense.h"
+ 
+ #include <functional>
+diff --git a/src/libserver/html/html_entities.hxx b/src/libserver/html/html_entities.hxx
+index 01a2a90..d524410 100644
+--- a/src/libserver/html/html_entities.hxx
++++ b/src/libserver/html/html_entities.hxx
+@@ -18,7 +18,7 @@
+ #define RSPAMD_HTML_ENTITIES_H
+ #pragma once
+ 
+-#include "contrib/expected/expected.hpp"
++#include "tl/expected.hpp"
+ 
+ #include <cstddef>
+ #include <string>
+diff --git a/src/libserver/html/html_tests.cxx b/src/libserver/html/html_tests.cxx
+index f05bfdf..531b064 100644
+--- a/src/libserver/html/html_tests.cxx
++++ b/src/libserver/html/html_tests.cxx
+@@ -20,7 +20,7 @@
+ #include "libserver/task.h"
+ 
+ #include <vector>
+-#include "contrib/fmt/include/fmt/core.h"
++#include "fmt/core.h"
+ 
+ 
+ #define DOCTEST_CONFIG_IMPLEMENTATION_IN_DLL
+diff --git a/src/libserver/hyperscan_tools.cxx b/src/libserver/hyperscan_tools.cxx
+index 2dcc62e..8d96906 100644
+--- a/src/libserver/hyperscan_tools.cxx
++++ b/src/libserver/hyperscan_tools.cxx
+@@ -21,7 +21,7 @@
+ #include <filesystem>
+ #include "contrib/ankerl/unordered_dense.h"
+ #include "contrib/ankerl/svector.h"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ #include "libutil/cxx/file_util.hxx"
+ #include "libutil/cxx/error.hxx"
+ #include "hs.h"
+diff --git a/src/libserver/symcache/symcache_impl.cxx b/src/libserver/symcache/symcache_impl.cxx
+index 881be46..f66f919 100644
+--- a/src/libserver/symcache/symcache_impl.cxx
++++ b/src/libserver/symcache/symcache_impl.cxx
+@@ -21,7 +21,7 @@
+ #include "unix-std.h"
+ #include "libutil/cxx/file_util.hxx"
+ #include "libutil/cxx/util.hxx"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ #include "contrib/t1ha/t1ha.h"
+ 
+ #ifdef __has_include
+diff --git a/src/libserver/symcache/symcache_internal.hxx b/src/libserver/symcache/symcache_internal.hxx
+index afc6eff..d0d14ac 100644
+--- a/src/libserver/symcache/symcache_internal.hxx
++++ b/src/libserver/symcache/symcache_internal.hxx
+@@ -37,7 +37,7 @@
+ #include "rspamd_symcache.h"
+ #include "contrib/libev/ev.h"
+ #include "contrib/ankerl/unordered_dense.h"
+-#include "contrib/expected/expected.hpp"
++#include "tl/expected.hpp"
+ #include "cfg_file.h"
+ 
+ #include "symcache_id_list.hxx"
+diff --git a/src/libserver/symcache/symcache_item.cxx b/src/libserver/symcache/symcache_item.cxx
+index 0615d06..55cefd8 100644
+--- a/src/libserver/symcache/symcache_item.cxx
++++ b/src/libserver/symcache/symcache_item.cxx
+@@ -17,7 +17,7 @@
+ #include "lua/lua_common.h"
+ #include "symcache_internal.hxx"
+ #include "symcache_item.hxx"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ #include "libserver/task.h"
+ #include "libutil/cxx/util.hxx"
+ #include <numeric>
+diff --git a/src/libserver/symcache/symcache_item.hxx b/src/libserver/symcache/symcache_item.hxx
+index d928e18..819a81c 100644
+--- a/src/libserver/symcache/symcache_item.hxx
++++ b/src/libserver/symcache/symcache_item.hxx
+@@ -30,7 +30,7 @@
+ 
+ #include "rspamd_symcache.h"
+ #include "symcache_id_list.hxx"
+-#include "contrib/expected/expected.hpp"
++#include "tl/expected.hpp"
+ #include "contrib/libev/ev.h"
+ #include "symcache_runtime.hxx"
+ #include "libutil/cxx/hash_util.hxx"
+diff --git a/src/libstat/backends/cdb_backend.cxx b/src/libstat/backends/cdb_backend.cxx
+index f6ca9c1..b4d541a 100644
+--- a/src/libstat/backends/cdb_backend.cxx
++++ b/src/libstat/backends/cdb_backend.cxx
+@@ -26,9 +26,9 @@
+ #include <memory>
+ #include <string>
+ #include <optional>
+-#include "contrib/expected/expected.hpp"
++#include "tl/expected.hpp"
+ #include "contrib/ankerl/unordered_dense.h"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ 
+ namespace rspamd::stat::cdb {
+ 
+diff --git a/src/libstat/backends/redis_backend.cxx b/src/libstat/backends/redis_backend.cxx
+index 9a9b14e..986bd6f 100644
+--- a/src/libstat/backends/redis_backend.cxx
++++ b/src/libstat/backends/redis_backend.cxx
+@@ -22,7 +22,7 @@
+ #include "stat_internal.h"
+ #include "upstream.h"
+ #include "libserver/mempool_vars_internal.h"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ 
+ #include "libutil/cxx/error.hxx"
+ #include <map>
+diff --git a/src/libutil/cxx/file_util.cxx b/src/libutil/cxx/file_util.cxx
+index bc5dcdf..b309b71 100644
+--- a/src/libutil/cxx/file_util.cxx
++++ b/src/libutil/cxx/file_util.cxx
+@@ -14,7 +14,7 @@
+  * limitations under the License.
+  */
+ #include "file_util.hxx"
+-#include "contrib/fmt/include/fmt/core.h"
++#include "fmt/core.h"
+ #include "libutil/util.h"
+ #include "libutil/unix-std.h"
+ 
+diff --git a/src/libutil/cxx/file_util.hxx b/src/libutil/cxx/file_util.hxx
+index e13f146..8f99f85 100644
+--- a/src/libutil/cxx/file_util.hxx
++++ b/src/libutil/cxx/file_util.hxx
+@@ -18,7 +18,7 @@
+ #pragma once
+ 
+ #include "config.h"
+-#include "contrib/expected/expected.hpp"
++#include "tl/expected.hpp"
+ #include "libutil/cxx/error.hxx"
+ #include <string>
+ #include <sys/stat.h>
+diff --git a/src/lua/lua_shingles.cxx b/src/lua/lua_shingles.cxx
+index 7d4b277..4682ef7 100644
+--- a/src/lua/lua_shingles.cxx
++++ b/src/lua/lua_shingles.cxx
+@@ -17,7 +17,7 @@
+ #include "lua_common.h"
+ #include "lua_classnames.h"
+ #include "shingles.h"
+-#include "contrib/fmt/include/fmt/format.h"
++#include "fmt/format.h"
+ 
+ /***
+  * @module rspamd_shingle
+diff --git a/src/lua/lua_xml_scanner.hxx b/src/lua/lua_xml_scanner.hxx
+index ee99c12..3b60357 100644
+--- a/src/lua/lua_xml_scanner.hxx
++++ b/src/lua/lua_xml_scanner.hxx
+@@ -21,8 +21,8 @@
+ #include "lua_common.h"
+ 
+ #include "contrib/ankerl/unordered_dense.h"
+-#include "contrib/expected/expected.hpp"
+-#include "contrib/fmt/include/fmt/format.h"
++#include "tl/expected.hpp"
++#include "fmt/format.h"
+ #include "libmime/mime_encoding.h"
+ #include "libserver/html/html_entities.hxx"
+ #include "libutil/mem_pool.h"
+diff --git a/test/rspamd_cxx_unit_dkim.hxx b/test/rspamd_cxx_unit_dkim.hxx
+index f2dcb2e..4097000 100644
+--- a/test/rspamd_cxx_unit_dkim.hxx
++++ b/test/rspamd_cxx_unit_dkim.hxx
+@@ -21,7 +21,7 @@
+ 
+ #define DOCTEST_CONFIG_IMPLEMENTATION_IN_DLL
+ #include "doctest/doctest.h"
+-#include "contrib/fmt/include/fmt/base.h"
++#include "fmt/format.h"
+ #include "libserver/dkim.h"
+ 
+ #include <vector>

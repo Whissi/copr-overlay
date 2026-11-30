@@ -1,0 +1,13 @@
+diff --git a/conf/options.inc b/conf/options.inc
+index 56b3479..639b213 100644
+--- a/conf/options.inc
++++ b/conf/options.inc
+@@ -25,6 +25,8 @@ history_file = "$DBDIR/rspamd.history";
+ check_all_filters = false;
+ 
+ # Default settings
++# Follow Fedora's system-wide crypto policy unless locally overridden.
++ssl_ciphers = "PROFILE=SYSTEM";
+ dns_max_requests = 64;
+ max_lua_urls = 1024;
+ max_urls = 10240;
