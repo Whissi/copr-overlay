@@ -15,7 +15,7 @@ import urllib.request
 binary = shutil.which('nginx') or '/usr/sbin/nginx'
 module = Path(os.environ.get('NGINX_VTS_MODULE',
                              '/usr/lib64/nginx/modules/ngx_http_vhost_traffic_status_module.so')).resolve()
-expected = os.environ.get('NGINX_EXPECTED_VERSION', '1.30.7')
+expected = os.environ.get('NGINX_EXPECTED_VERSION', '1.30.8')
 assert module.is_file(), module
 with socket.socket() as listener:
     listener.bind(('127.0.0.1', 0))

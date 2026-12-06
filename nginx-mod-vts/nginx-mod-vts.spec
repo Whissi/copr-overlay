@@ -3,7 +3,7 @@
 
 Name:           nginx-mod-vts
 Version:        0.2.7
-Release:        5%{?dist}.whissi
+Release:        6%{?dist}.whissi
 Summary:        Nginx virtual host traffic status module
 
 License:        BSD-2-Clause
@@ -12,7 +12,7 @@ Source0:        %{url}/archive/v%{version}/%{origname}-%{version}.tar.gz
 Source1:        installed-nginx-vts.py
 
 BuildRequires:  gcc
-BuildRequires:  nginx-mod-devel = 2:1.30.7
+BuildRequires:  nginx-mod-devel = 2:1.30.8
 BuildRequires:  python3
 
 
@@ -51,6 +51,9 @@ NGINX_VTS_MODULE="$PWD/%{_vpath_builddir}/ngx_http_vhost_traffic_status_module.s
 
 
 %changelog
+* Sun Dec 06 2026 Thomas Deutschmann <whissi@whissi.de> - 0.2.7-6.whissi
+- Rebuild for nginx 1.30.8 ABI
+
 * Mon Nov 23 2026 Thomas Deutschmann <whissi@whissi.de> - 0.2.7-5.whissi
 - Rebuild from Git-managed packaging sources
 
