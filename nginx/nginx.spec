@@ -62,8 +62,8 @@
 
 Name:              nginx
 Epoch:             2
-Version:           1.30.7
-Release:           3%{?dist}.whissi
+Version:           1.30.8
+Release:           2%{?dist}.whissi
 
 Summary:           A high performance web server and reverse proxy server
 License:           BSD-2-Clause
@@ -534,7 +534,7 @@ prove -v $(cat %{SOURCE201})
 # A reload is not sufficient here: https://blog.nginx.org/blog/nginx-dynamic-modules-how-they-work#upgradeMod
 %transfiletriggerin -- %{_sbindir}/nginx %{nginx_moduleconfdir} %{nginx_moduledir}
 if [ "${1:-0}" -ge 1 ]; then
-    test -f %{_sysconfdir}/nginx/rpm-disable-upgrade || /usr/bin/nginx-upgrade >/dev/null 2>&1 || :
+    test -f %{_sysconfdir}/nginx/rpm-disable-upgrade || /usr/bin/nginx-upgrade >/dev/null || :
 fi
 
 
@@ -636,6 +636,10 @@ fi
 
 
 %changelog
+* Sun Dec 06 2026 Thomas Deutschmann <whissi@whissi.de> - 2:1.30.8-2.whissi
+- Update to 1.30.8 (upstream fix for CVE-2026-132779)
+- Sync Fedora fix for master handover during live upgrades
+
 * Mon Nov 23 2026 Thomas Deutschmann <whissi@whissi.de> - 2:1.30.7-3.whissi
 - Rebuild from Git-managed packaging sources
 
