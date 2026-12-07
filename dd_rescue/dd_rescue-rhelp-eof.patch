@@ -1,0 +1,20 @@
+--- a/dd_rhelp-0.3.0/dd_rhelp
++++ b/dd_rhelp-0.3.0/dd_rhelp
+@@ -987,7 +987,7 @@
+ 
+ ## infoline has been added to Summary line in dd_rescue output recently (> 1.14, <= 1.25)
+ string="\($infoline\)\? *Summary for [^:]\+ -> [^:]\+:\$"
+-eofstring="$infoline [^(]\+ ([0-9]\+\.[0-9]k): EOF\$"
++eofstring="$infoline [^(]\+ ([0-9]\+\.[0-9]k\(iB\)\?): EOF\$"
+ nb_stars=$[ $bar_lines * $COLUMNS ] # nb of char to display progress bar...
+ badblockline_regexp="^Bad block: [0-9]\+\$"
+ 
+@@ -1083,7 +1083,7 @@
+ 	eoflines="$1"
+     fi
+ 
+-    eoflines=$(echo "$eoflines" | "${grep}" "$eofstring" | sed_compat 's/^dd_rescue: \(info\): .* \(([0-9\.]+)k\): EOF.*$/\1/g')
++    eoflines=$(echo "$eoflines" | "${grep}" "$eofstring" | sed_compat 's/^dd_rescue: \(info\): .* \(([0-9\.]+)k(iB)?\): EOF.*$/\1/g')
+ 
+     for i in $eoflines; do
+ 

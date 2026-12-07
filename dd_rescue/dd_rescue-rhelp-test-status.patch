@@ -1,0 +1,26 @@
+--- a/dd_rhelp-0.3.0/dd_rhelp.test
++++ b/dd_rhelp-0.3.0/dd_rhelp.test
+@@ -341,8 +341,12 @@
+ 		    eval "test_$i".setUp
+ 		fi
+ 		(
+-		    (eval "test_$i" );
+-		    echo "$?:$__assert_count_total:$__assert_count_failed:$__assert_count_succeeded" > "$tmp_tb"
++		    __assert_count_total=0
++		    __assert_count_failed=0
++		    __assert_count_succeeded=0
++		    # Keep counters in this test's shell and record early exits too.
++		    trap 'echo "$?:$__assert_count_total:$__assert_count_failed:$__assert_count_succeeded" > "$tmp_tb"' EXIT
++		    eval "test_$i"
+ 		)
+ 
+                 ## Feed is needed because in the eval the pretty printing
+@@ -395,7 +399,7 @@
+ 
+ 
+ 
+-    return $__tb_errorlevel
++    [ "$__tb_count_failed" -eq 0 ] && [ "$__assert_count_failed" -eq 0 ]
+ }
+ 
+ 
