@@ -8,9 +8,10 @@ URL:            http://www.garloff.de/kurt/linux/ddrescue/
 
 %global         rhelp_version 0.3.0
 
-Source0:        http://www.garloff.de/kurt/linux/ddrescue/dd_rescue-%{version}.tar.bz2
-Source1:        http://www.kalysto.org/pkg/dd_rhelp-%{rhelp_version}.tar.gz
-Source2:        http://www.garloff.de/kurt/linux/ddrescue/dd_rescue-%{version}.tar.bz2.asc
+Source0:        https://www.garloff.de/kurt/linux/ddrescue/dd_rescue-%{version}.tar.bz2
+# Upstream HTTPS has an invalid certificate; use Fedora's cached archive.
+Source1:        https://src.fedoraproject.org/repo/pkgs/rpms/dd_rescue/dd_rhelp-%{rhelp_version}.tar.gz/sha512/a29aa4b01ae1a1d9652e990cebf0f00ec464a4d4b9109f4c52e066d7406cc82b40113b7d6c4ab0bf2f4547947a89608c8403ff011de1f3ddf47745f88c59bc9e/dd_rhelp-%{rhelp_version}.tar.gz
+Source2:        https://www.garloff.de/kurt/linux/ddrescue/dd_rescue-%{version}.tar.bz2.asc
 #               Public key obtained from http://www.garloff.de/kurt/garloff.pub.asc
 Source3:        gpgkey-6669F7340D31E95EC5565490DE4F1B3A2BFFC5BF.gpg
 
