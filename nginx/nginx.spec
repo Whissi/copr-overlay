@@ -63,7 +63,7 @@
 Name:              nginx
 Epoch:             2
 Version:           1.30.8
-Release:           2%{?dist}.whissi
+Release:           3%{?dist}.whissi
 
 Summary:           A high performance web server and reverse proxy server
 License:           BSD-2-Clause
@@ -532,9 +532,19 @@ prove -v $(cat %{SOURCE201})
 
 # Request zero-downtime upgrade upon installation of a new nginx binary or modules
 # A reload is not sufficient here: https://blog.nginx.org/blog/nginx-dynamic-modules-how-they-work#upgradeMod
-%transfiletriggerin -- %{_sbindir}/nginx %{nginx_moduleconfdir} %{nginx_moduledir}
+# RPM matches directory prefixes. Filter the binary directory's file list so
+# unrelated executable updates do not cause an nginx master switch.
+%transfiletriggerin -- %{_sbindir}/ %{nginx_moduleconfdir}/ %{nginx_moduledir}/
 if [ "${1:-0}" -ge 1 ]; then
-    test -f %{_sysconfdir}/nginx/rpm-disable-upgrade || /usr/bin/nginx-upgrade >/dev/null || :
+    upgrade_needed=0
+    while IFS= read -r path; do
+        case "$path" in
+            %{_sbindir}/nginx|%{nginx_moduleconfdir}/*|%{nginx_moduledir}/*) upgrade_needed=1 ;;
+        esac
+    done
+    if [ "$upgrade_needed" -eq 1 ]; then
+        test -f %{_sysconfdir}/nginx/rpm-disable-upgrade || /usr/bin/nginx-upgrade >/dev/null || :
+    fi
 fi
 
 
@@ -636,6 +646,10 @@ fi
 
 
 %changelog
+* Mon Dec 07 2026 Thomas Deutschmann <whissi@whissi.de> - 2:1.30.8-3.whissi
+- Allow existing connections to drain beyond the live-upgrade helper's wait
+- Run the live-upgrade trigger for nginx binary updates as well as modules
+
 * Sun Dec 06 2026 Thomas Deutschmann <whissi@whissi.de> - 2:1.30.8-2.whissi
 - Update to 1.30.8 (upstream fix for CVE-2026-132779)
 - Sync Fedora fix for master handover during live upgrades

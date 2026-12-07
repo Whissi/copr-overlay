@@ -6,7 +6,7 @@
 # master process of each instance, then gracefully stopping the old master.
 # This allows for zero-downtime upgrades of nginx.
 
-# Last updated: 2026-11-24
+# Last updated: 2026-12-07
 
 # Seconds to wait for the old master to rename its PID file, for the old
 # master to exit and for systemd to follow the new master.
@@ -34,8 +34,8 @@ valid_pid() {
 }
 
 wait_for_file() {
-	# usage: wait_for_file <present|absent> <file> <label>
-	local mode=$1 file=$2 label=$3
+	# usage: wait_for_file <present|absent> <file>
+	local mode=$1 file=$2
 	local i
 
 	# Poll often: if the new master fails quickly, the old master renames
@@ -46,7 +46,6 @@ wait_for_file() {
 		sleep 0.1
 	done
 
-	err "$label - file never ${mode}ed: $file"
 	return 1
 }
 
@@ -128,7 +127,10 @@ upgrade_instance() {
 	echo "[$unit] Starting new master process..."
 	/bin/systemctl kill --signal=SIGUSR2 --kill-who=main "$unit"
 
-	wait_for_file present "$old_pid_file" "[$unit] new master start" || return 1
+	wait_for_file present "$old_pid_file" || {
+		err "[$unit] new master start - PID file did not appear: $old_pid_file"
+		return 1
+	}
 
 	new_pid=$(wait_for_new_master "$pid_file" "$old_pid_file" "$old_pid" "$cgroup" "[$unit] new master start") || return 1
 
@@ -137,9 +139,32 @@ upgrade_instance() {
 		err "[$unit] Old master ($old_pid) is gone before it could be stopped."
 		return 1
 	fi
-	/bin/kill -s QUIT "$old_pid" 2>/dev/null
+	if ! /bin/kill -s QUIT "$old_pid"; then
+		err "[$unit] Could not request graceful shutdown of old master ($old_pid)."
+		return 1
+	fi
 
-	wait_for_file absent "$old_pid_file" "[$unit] old master stop" || return 1
+	if ! wait_for_file absent "$old_pid_file"; then
+		# Existing connections may outlive this helper's bounded wait. The
+		# old master exits after its workers finish; systemd then follows
+		# the new PID. Do not treat a still-pending graceful exit as failure.
+		if valid_pid "$old_pid" "$cgroup" &&
+		   valid_pid "$new_pid" "$cgroup" &&
+		   [[ $(cat "$pid_file" 2>/dev/null) == "$new_pid" ]] &&
+		   [[ $(cat "$old_pid_file" 2>/dev/null) == "$old_pid" ]] &&
+		   /bin/systemctl is-active -q "$unit"; then
+			local pending="[$unit] New master ($new_pid) is running; graceful shutdown of old master ($old_pid) is still pending."
+			echo "$pending"
+			echo "$pending" | systemd-cat -t nginx-upgrade -p info 2>/dev/null
+			return 0
+		fi
+		# The old master may have exited between the timeout and the
+		# checks above. In that case, finish checking systemd's takeover.
+		if [[ -f $old_pid_file ]]; then
+			err "[$unit] old master stop - unexpected process or service state."
+			return 1
+		fi
+	fi
 
 	wait_for_main_pid "$unit" "$new_pid" "[$unit] new master takeover" || return 1
 
