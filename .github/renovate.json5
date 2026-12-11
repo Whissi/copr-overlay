@@ -1,0 +1,145 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  enabledManagers: ['custom.regex'],
+  automerge: false,
+  dependencyDashboard: { enabled: true },
+  ignoreUnstable: true,
+  // Open update proposals must not prevent notifications for other packages.
+  prConcurrentLimit: 0,
+  separateMajorMinor: false,
+  prBodyNotes: [
+    'This PR reports an upstream release and updates only its version field. Before merging, review source inputs and checksums, patches, RPM Release and %changelog, and complete the package build and runtime checks.',
+  ],
+
+  customDatasources: {
+    'upstream-archives': {
+      format: 'html',
+    },
+    zig: {
+      defaultRegistryUrlTemplate: 'https://ziglang.org/download/index.json',
+      format: 'json',
+      transformTemplates: [
+        '{"releases": [$keys($)[$ != "master"].{"version": $}], "homepage": "https://ziglang.org"}',
+      ],
+    },
+  },
+
+  packageRules: [
+    {
+      // nginx's stable branches have an even minor version.
+      matchPackageNames: ['nginx'],
+      allowedVersions: '/^[0-9]+\\.[0-9]*[02468]\\.[0-9]+$/',
+    },
+  ],
+
+  // Track upstream package releases, not every dependency pinned by upstream.
+  // Keep the mapping here so Fedora-derived SPECs need no Renovate annotations.
+  customManagers: [
+    {
+      // GitHub archive in Source0 (or Source); the repository may use %{name}.
+      // Recursive matching requires every step; only the Version line is edited.
+      customType: 'regex',
+      managerFilePatterns: ['/\\.spec$/'],
+      matchStringsStrategy: 'recursive',
+      matchStrings: [
+        '^[\\s\\S]*?(?:^|\\n)Name:[ \\t]+(?<rpmName>[A-Za-z0-9_+.-]+)[ \\t]*\\r?\\n[\\s\\S]*$',
+        '^[\\s\\S]*?(?:^|\\n)Source(?:0)?:[ \\t]+https://github\\.com/(?<owner>[A-Za-z0-9_-]+)/(?:%\\{name\\}|(?<repo>[A-Za-z0-9_.-]+))/archive/(?:refs/tags/)?(?<tagPrefix>v?)%\\{version\\}(?:/|\\.tar\\.|\\.zip)[^\\r\\n]*[\\s\\S]*$',
+        '(?:^|\\n)Version:[ \\t]+(?<currentValue>[^\\s]+)',
+      ],
+      depNameTemplate: '{{{owner}}}/{{#if repo}}{{{repo}}}{{else}}{{{rpmName}}}{{/if}}',
+      datasourceTemplate: 'github-tags',
+      extractVersionTemplate: '^{{{tagPrefix}}}(?<version>[0-9]+(?:\\.[0-9]+)+)$',
+    },
+    {
+      // Source0 uses %{url} or %url; resolve a GitHub URL and optional %{name}.
+      customType: 'regex',
+      managerFilePatterns: ['/\\.spec$/'],
+      matchStringsStrategy: 'recursive',
+      matchStrings: [
+        '^[\\s\\S]*?(?:^|\\n)Name:[ \\t]+(?<rpmName>[A-Za-z0-9_+.-]+)[ \\t]*\\r?\\n[\\s\\S]*$',
+        '^[\\s\\S]*?(?:^|\\n)URL:[ \\t]+https://github\\.com/(?<owner>[A-Za-z0-9_-]+)/(?:%\\{name\\}|(?<repo>[A-Za-z0-9_.-]+))/?[ \\t]*\\r?\\n[\\s\\S]*$',
+        '^[\\s\\S]*?(?:^|\\n)Source(?:0)?:[ \\t]+%(?:\\{url\\}|url)/archive/(?:refs/tags/)?(?<tagPrefix>v?)%\\{version\\}(?:/|\\.tar\\.|\\.zip)[^\\r\\n]*[\\s\\S]*$',
+        '(?:^|\\n)Version:[ \\t]+(?<currentValue>[^\\s]+)',
+      ],
+      depNameTemplate: '{{{owner}}}/{{#if repo}}{{{repo}}}{{else}}{{{rpmName}}}{{/if}}',
+      datasourceTemplate: 'github-tags',
+      extractVersionTemplate: '^{{{tagPrefix}}}(?<version>[0-9]+(?:\\.[0-9]+)+)$',
+    },
+    {
+      // Netfilter's standard per-project archive directories.
+      customType: 'regex',
+      managerFilePatterns: ['/\\.spec$/'],
+      matchStringsStrategy: 'recursive',
+      matchStrings: [
+        '^[\\s\\S]*?(?:^|\\n)Name:[ \\t]+(?<rpmName>[A-Za-z0-9_-]+)[ \\t]*\\r?\\n[\\s\\S]*$',
+        '^[\\s\\S]*?(?:^|\\n)Source(?:0)?:[ \\t]+https://ftp\\.netfilter\\.org/pub/%\\{name\\}/%\\{name\\}-%\\{version\\}\\.tar\\.(?<archiveSuffix>xz|bz2|gz)[ \\t]*\\r?\\n[\\s\\S]*$',
+        '(?:^|\\n)Version:[ \\t]+(?<currentValue>[^\\s]+)',
+      ],
+      depNameTemplate: '{{{rpmName}}}',
+      datasourceTemplate: 'custom.upstream-archives',
+      registryUrlTemplate: 'https://ftp.netfilter.org/pub/{{{rpmName}}}/',
+      extractVersionTemplate: '(?:^|/){{{rpmName}}}-(?<version>[0-9]+(?:\\.[0-9]+)+)\\.tar\\.{{{archiveSuffix}}}$',
+    },
+    {
+      // Exceptions whose source URL or tag format needs an explicit mapping.
+      customType: 'regex',
+      managerFilePatterns: ['/^SPIRV-Cross/SPIRV-Cross\\.spec$/'],
+      matchStrings: ['(?:^|\\n)Version:[ \\t]+(?<currentValue>[^\\s]+)'],
+      depNameTemplate: 'KhronosGroup/SPIRV-Cross',
+      datasourceTemplate: 'github-tags',
+      extractVersionTemplate: '^vulkan-sdk-(?<version>[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+)$',
+      versioningTemplate: 'loose',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^apply-default-acl/apply-default-acl\\.spec$/'],
+      matchStrings: ['(?:^|\\n)Version:[ \\t]+(?<currentValue>[^\\s]+)'],
+      depNameTemplate: 'apply-default-acl',
+      datasourceTemplate: 'custom.upstream-archives',
+      registryUrlTemplate: 'https://michael.orlitzky.com/code/apply-default-acl.xhtml',
+      extractVersionTemplate: '(?:^|/)apply-default-acl-(?<version>[0-9]+(?:\\.[0-9]+)+)\\.tar\\.xz$',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^dd_rescue/dd_rescue\\.spec$/'],
+      matchStrings: ['(?:^|\\n)Version:[ \\t]+(?<currentValue>[^\\s]+)'],
+      depNameTemplate: 'dd_rescue',
+      datasourceTemplate: 'custom.upstream-archives',
+      registryUrlTemplate: 'https://www.garloff.de/kurt/linux/ddrescue/',
+      extractVersionTemplate: '(?:^|/)dd_rescue-(?<version>[0-9]+(?:\\.[0-9]+)+)\\.tar\\.bz2$',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^ghostty/ghostty\\.spec$/'],
+      matchStrings: ['(?:^|\\n)Version:[ \\t]+(?<currentValue>[^\\s]+)'],
+      depNameTemplate: 'ghostty-org/ghostty',
+      datasourceTemplate: 'github-tags',
+      extractVersionTemplate: '^v(?<version>[0-9]+(?:\\.[0-9]+)+)$',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^ghostty/ghostty\\.spec$/'],
+      matchStrings: ['(?:^|\\n)%global[ \\t]+simdutf_version[ \\t]+(?<currentValue>[^\\s]+)'],
+      depNameTemplate: 'simdutf/simdutf',
+      datasourceTemplate: 'github-releases',
+      extractVersionTemplate: '^v(?<version>[0-9]+(?:\\.[0-9]+)+)$',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^nginx/nginx\\.spec$/'],
+      matchStrings: ['(?:^|\\n)Version:[ \\t]+(?<currentValue>[^\\s]+)'],
+      depNameTemplate: 'nginx',
+      datasourceTemplate: 'custom.upstream-archives',
+      registryUrlTemplate: 'https://nginx.org/download/',
+      extractVersionTemplate: '^nginx-(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\\.tar\\.gz$',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^zig/zig\\.spec$/'],
+      matchStrings: ['(?:^|\\n)Version:[ \\t]+(?<currentValue>[^\\s]+)'],
+      depNameTemplate: 'zig',
+      datasourceTemplate: 'custom.zig',
+      extractVersionTemplate: '^(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)$',
+    },
+  ],
+}
