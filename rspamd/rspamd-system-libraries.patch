@@ -143,7 +143,7 @@ index 1a258bb..39d9b90 100644
 +#include "fmt/format.h"
  
  #include <vector>
- #include <unicode/utf8.h>
+ #include <cstring>
 diff --git a/src/libserver/css/css_parser.hxx b/src/libserver/css/css_parser.hxx
 index 245c60b..8f46996 100644
 --- a/src/libserver/css/css_parser.hxx
