@@ -1,0 +1,344 @@
+Use explicit unprivileged backend ports in the upstream test fixtures.
+The upstream CI runs as root; RPM %check runs as the build user.
+
+--- a/t/002.check_json_syntax.t
++++ b/t/002.check_json_syntax.t
+@@ -22,9 +22,10 @@
+     proxy_cache_path /tmp/cache_one levels=1:2 keys_zone=cache_one:2m inactive=1m max_size=4m;
+     proxy_cache_path /tmp/cache_two levels=1:2 keys_zone=cache_two:2m inactive=1m max_size=4m;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name _;
+         vhost_traffic_status_filter_by_host on;
+     }
+--- a/t/003.filter_by_host.t
++++ b/t/003.filter_by_host.t
+@@ -12,9 +12,10 @@
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name _;
+         vhost_traffic_status_filter_by_host on;
+     }
+@@ -59,9 +60,10 @@
+     vhost_traffic_status_zone;
+     vhost_traffic_status_filter off;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name _;
+         vhost_traffic_status_filter_by_host on;
+     }
+--- a/t/008.control_status_zone.t
++++ b/t/008.control_status_zone.t
+@@ -64,13 +64,14 @@
+ 
+ 
+ 
+-=== TEST 3: /status/control?cmd=status&group=upstream@group&zone=backend@127.0.0.1:80
++=== TEST 3: /status/control?cmd=status&group=upstream@group&zone=backend@127.0.0.1:8000
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+@@ -90,12 +91,12 @@
+ --- request eval
+ [
+     'GET /backend/file.txt',
+-    'GET /status/control?cmd=status&group=upstream@group&zone=backend@127.0.0.1:80',
+-]
+---- response_body_like eval
+-[
+-    'OK',
+-    '{"server":"127.0.0.1:80"'
++    'GET /status/control?cmd=status&group=upstream@group&zone=backend@127.0.0.1:8000',
++]
++--- response_body_like eval
++[
++    'OK',
++    '{"server":"127.0.0.1:8000"'
+ ]
+ 
+ 
+@@ -135,9 +136,10 @@
+     proxy_cache_path /tmp/cache_one levels=1:2 keys_zone=cache_one:2m inactive=1m max_size=4m;
+     proxy_cache_path /tmp/cache_two levels=1:2 keys_zone=cache_two:2m inactive=1m max_size=4m;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+--- a/t/010.control_reset_group.t
++++ b/t/010.control_reset_group.t
+@@ -68,9 +68,10 @@
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+@@ -135,9 +136,10 @@
+     proxy_cache_path /tmp/cache_one levels=1:2 keys_zone=cache_one:2m inactive=1m max_size=4m;
+     proxy_cache_path /tmp/cache_two levels=1:2 keys_zone=cache_two:2m inactive=1m max_size=4m;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+--- a/t/011.control_reset_zone.t
++++ b/t/011.control_reset_zone.t
+@@ -64,13 +64,14 @@
+ 
+ 
+ 
+-=== TEST 3: /status/control?cmd=reset&group=upstream@group&zone=backend@127.0.0.1:80
++=== TEST 3: /status/control?cmd=reset&group=upstream@group&zone=backend@127.0.0.1:8000
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+@@ -90,7 +91,7 @@
+ --- request eval
+ [
+     'GET /backend/file.txt',
+-    'GET /status/control?cmd=reset&group=upstream@group&zone=backend@127.0.0.1:80',
++    'GET /status/control?cmd=reset&group=upstream@group&zone=backend@127.0.0.1:8000',
+ ]
+ --- response_body_like eval
+ [
+@@ -135,9 +136,10 @@
+     proxy_cache_path /tmp/cache_one levels=1:2 keys_zone=cache_one:2m inactive=1m max_size=4m;
+     proxy_cache_path /tmp/cache_two levels=1:2 keys_zone=cache_two:2m inactive=1m max_size=4m;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+--- a/t/013.control_delete_group.t
++++ b/t/013.control_delete_group.t
+@@ -68,9 +68,10 @@
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+@@ -135,9 +136,10 @@
+     proxy_cache_path /tmp/cache_one levels=1:2 keys_zone=cache_one:2m inactive=1m max_size=4m;
+     proxy_cache_path /tmp/cache_two levels=1:2 keys_zone=cache_two:2m inactive=1m max_size=4m;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+--- a/t/014.control_delete_zone.t
++++ b/t/014.control_delete_zone.t
+@@ -64,13 +64,14 @@
+ 
+ 
+ 
+-=== TEST 3: /status/control?cmd=delete&group=upstream@group&zone=backend@127.0.0.1:80
++=== TEST 3: /status/control?cmd=delete&group=upstream@group&zone=backend@127.0.0.1:8000
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+@@ -90,7 +91,7 @@
+ --- request eval
+ [
+     'GET /backend/file.txt',
+-    'GET /status/control?cmd=delete&group=upstream@group&zone=backend@127.0.0.1:80',
++    'GET /status/control?cmd=delete&group=upstream@group&zone=backend@127.0.0.1:8000',
+ ]
+ --- response_body_like eval
+ [
+@@ -135,9 +136,10 @@
+     proxy_cache_path /tmp/cache_one levels=1:2 keys_zone=cache_one:2m inactive=1m max_size=4m;
+     proxy_cache_path /tmp/cache_two levels=1:2 keys_zone=cache_two:2m inactive=1m max_size=4m;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+--- a/t/018.limit_traffic_by_set_key.t
++++ b/t/018.limit_traffic_by_set_key.t
+@@ -157,14 +157,15 @@
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+     location /backend {
+-        vhost_traffic_status_limit_traffic_by_set_key UG@backend@127.0.0.1:80 request:3;
++        vhost_traffic_status_limit_traffic_by_set_key UG@backend@127.0.0.1:8000 request:3;
+         proxy_set_header Host backend;
+         proxy_pass http://backend;
+     }
+--- a/t/023.histogram_buckets.t
++++ b/t/023.histogram_buckets.t
+@@ -14,9 +14,10 @@
+     vhost_traffic_status_zone;
+     vhost_traffic_status_histogram_buckets .1 .5 1 2;
+     upstream backend {
+-	    server 127.0.0.1;
++	    server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name _;
+         vhost_traffic_status_filter_by_host on;
+     }
+--- a/t/025.check_json_schema.t
++++ b/t/025.check_json_schema.t
+@@ -42,7 +42,7 @@
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+ --- config
+     location /status {
+@@ -65,9 +65,10 @@
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name _;
+     }
+ --- config
+@@ -91,9 +92,10 @@
+     vhost_traffic_status_zone;
+     proxy_cache_path /tmp/cache_test levels=1:2 keys_zone=cache_test:2m inactive=1m max_size=4m;
+     upstream backend {
+-        server 127.0.0.1;
++        server 127.0.0.1:8000;
+     }
+     server {
++        listen 8000;
+         server_name _;
+     }
+ --- config
+--- a/t/007.control_status_group.t
++++ b/t/007.control_status_group.t
+@@ -94,9 +94,10 @@
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server localhost;
++        server localhost:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+@@ -161,9 +162,10 @@
+     proxy_cache_path /tmp/cache_one levels=1:2 keys_zone=cache_one:2m inactive=1m max_size=4m;
+     proxy_cache_path /tmp/cache_two levels=1:2 keys_zone=cache_two:2m inactive=1m max_size=4m;
+     upstream backend {
+-        server localhost;
++        server localhost:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+@@ -206,9 +208,10 @@
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server localhost;
++        server localhost:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config
+@@ -240,9 +243,10 @@
+ --- http_config
+     vhost_traffic_status_zone;
+     upstream backend {
+-        server localhost;
++        server localhost:8000;
+     }
+     server {
++        listen 8000;
+         server_name backend;
+     }
+ --- config

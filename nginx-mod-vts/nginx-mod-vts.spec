@@ -3,16 +3,26 @@
 
 Name:           nginx-mod-vts
 Version:        0.2.7
-Release:        6%{?dist}.whissi
+Release:        7%{?dist}.whissi
 Summary:        Nginx virtual host traffic status module
 
 License:        BSD-2-Clause
 URL:            https://github.com/vozlt/nginx-module-vts
 Source0:        %{url}/archive/v%{version}/%{origname}-%{version}.tar.gz
-Source1:        installed-nginx-vts.py
+
+Patch0:         nginx-module-vts-unprivileged-tests.patch
 
 BuildRequires:  gcc
-BuildRequires:  nginx-mod-devel = 2:1.30.8
+BuildRequires:  nginx-mod-devel = 2:1.30.9
+BuildRequires:  perl(Fcntl)
+BuildRequires:  perl(IO::Socket::IP)
+BuildRequires:  perl(POSIX)
+BuildRequires:  perl(Socket)
+BuildRequires:  perl(Sys::Hostname)
+BuildRequires:  perl(Test::Harness)
+BuildRequires:  perl(Test::Nginx::Socket)
+BuildRequires:  prometheus
+BuildRequires:  python-unversioned-command
 BuildRequires:  python3
 
 
@@ -20,7 +30,7 @@ BuildRequires:  python3
 %{summary}.
 
 %prep
-%autosetup -n %{origname}-%{version}
+%autosetup -p1 -n %{origname}-%{version}
 
 
 %build
@@ -39,8 +49,10 @@ popd
 
 
 %check
-NGINX_VTS_MODULE="$PWD/%{_vpath_builddir}/ngx_http_vhost_traffic_status_module.so" \
-    python3 %{SOURCE1}
+# Upstream skips Lua and upstream-check tests when those modules are unavailable.
+export TEST_NGINX_BINARY=%{_sbindir}/nginx
+export TEST_NGINX_LOAD_MODULES="$PWD/%{_vpath_builddir}/ngx_http_vhost_traffic_status_module.so"
+prove -r t
 
 
 %files
@@ -51,6 +63,10 @@ NGINX_VTS_MODULE="$PWD/%{_vpath_builddir}/ngx_http_vhost_traffic_status_module.s
 
 
 %changelog
+* Fri Dec 11 2026 Thomas Deutschmann <whissi@whissi.de> - 0.2.7-7.whissi
+- Rebuild for nginx 1.30.9 ABI
+- Replace the downstream smoke test with the upstream test suite
+
 * Sun Dec 06 2026 Thomas Deutschmann <whissi@whissi.de> - 0.2.7-6.whissi
 - Rebuild for nginx 1.30.8 ABI
 
