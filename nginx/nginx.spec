@@ -62,7 +62,7 @@
 
 Name:              nginx
 Epoch:             2
-Version:           1.30.8
+Version:           1.30.9
 Release:           3%{?dist}.whissi
 
 Summary:           A high performance web server and reverse proxy server
