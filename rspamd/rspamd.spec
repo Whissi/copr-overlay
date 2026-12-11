@@ -3,7 +3,7 @@
 %global __requires_exclude ^librspamd-.*\.so.*$
 
 Name:           rspamd
-Version:        4.3.1
+Version:        4.3.2
 Release:        1%{?dist}.whissi
 Summary:        Fast, modular spam filtering system
 License:        Apache-2.0 AND BSD-1-Clause AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND CC0-1.0 AND ISC AND LGPL-3.0-only AND MIT AND MPL-2.0 AND Zlib AND LicenseRef-Fedora-Public-Domain
@@ -234,5 +234,8 @@ export PLUGINSDIR="$PWD/src/plugins/lua"
 %attr(0750,_rspamd,_rspamd) %dir %{_localstatedir}/log/rspamd
 
 %changelog
+* Fri Dec 11 2026 Thomas Deutschmann <whissi@whissi.de> - 4.3.2-1.whissi
+- Update to 4.3.2
+
 * Mon Nov 30 2026 Thomas Deutschmann <whissi@whissi.de> - 4.3.1-1.whissi
 - Initial package with system libraries, private bundled dependencies and upstream tests
