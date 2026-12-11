@@ -1,12 +1,12 @@
 %global project_id com.mitchellh.ghostty
-%global simdutf_version 9.4.0
+%global simdutf_version 9.5.1
 
 # Upstream release signing key.
 %global pubkey RWQlAjJC23149WL2sEpT/l0QKy7hMIFhYdQOFy0Z7z7PbneUgvlsnYcV
 
 Name:           ghostty
 Version:        1.4.0
-Release:        5%{?dist}.whissi
+Release:        6%{?dist}.whissi
 Summary:        Fast, feature-rich terminal emulator
 License:        MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND CC0-1.0 AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.1-only AND MPL-2.0 AND OFL-1.1 AND Unicode-3.0 AND (WTFPL OR CC0-1.0)
 URL:            https://ghostty.org
@@ -304,6 +304,9 @@ TERMINFO=%{buildroot}%{_datadir}/terminfo infocmp -x xterm-ghostty >/dev/null
 %doc %{_docdir}/%{name}-terminfo/
 
 %changelog
+* Fri Dec 11 2026 Thomas Deutschmann <whissi@whissi.de> - 1.4.0-6.whissi
+- Update bundled simdutf to 9.5.1
+
 * Mon Nov 23 2026 Thomas Deutschmann <whissi@whissi.de> - 1.4.0-5.whissi
 - Rebuild from Git-managed packaging sources
 - Include the GPL license text in packaging sources to avoid download rate limits
