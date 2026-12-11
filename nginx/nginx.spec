@@ -62,8 +62,8 @@
 
 Name:              nginx
 Epoch:             2
-Version:           1.30.8
-Release:           3%{?dist}.whissi
+Version:           1.30.9
+Release:           1%{?dist}.whissi
 
 Summary:           A high performance web server and reverse proxy server
 License:           BSD-2-Clause
@@ -646,6 +646,9 @@ fi
 
 
 %changelog
+* Fri Dec 11 2026 Thomas Deutschmann <whissi@whissi.de> - 2:1.30.9-1.whissi
+- Update to 1.30.9
+
 * Mon Dec 07 2026 Thomas Deutschmann <whissi@whissi.de> - 2:1.30.8-3.whissi
 - Allow existing connections to drain beyond the live-upgrade helper's wait
 - Run the live-upgrade trigger for nginx binary updates as well as modules
