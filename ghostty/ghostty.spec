@@ -1,5 +1,5 @@
 %global project_id com.mitchellh.ghostty
-%global simdutf_version 9.4.0
+%global simdutf_version 9.5.1
 
 # Upstream release signing key.
 %global pubkey RWQlAjJC23149WL2sEpT/l0QKy7hMIFhYdQOFy0Z7z7PbneUgvlsnYcV
