@@ -15,6 +15,14 @@
     'upstream-archives': {
       format: 'html',
     },
+    rar: {
+      defaultRegistryUrlTemplate: 'https://www.rarlab.com/download.htm',
+      format: 'html',
+      // RARLAB encodes 7.30 as 730. Stable Linux archives have no beta suffix.
+      transformTemplates: [
+        '{"releases": [releases.version.$match(/(?:^|\\/)rarlinux-x64-([0-9]+)([0-9]{2})\\.tar\\.gz$/).{"version": groups[0] & "." & groups[1]}]}',
+      ],
+    },
     zig: {
       defaultRegistryUrlTemplate: 'https://ziglang.org/download/index.json',
       format: 'json',
@@ -132,6 +140,14 @@
       datasourceTemplate: 'custom.upstream-archives',
       registryUrlTemplate: 'https://nginx.org/download/',
       extractVersionTemplate: '^nginx-(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\\.tar\\.gz$',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^rar/rar\\.spec$/'],
+      matchStrings: ['(?:^|\\n)Version:[ \\t]+(?<currentValue>[^\\s]+)'],
+      depNameTemplate: 'rar',
+      datasourceTemplate: 'custom.rar',
+      versioningTemplate: 'regex:^(?<major>\\d+)\\.(?<minor>\\d{2})$',
     },
     {
       customType: 'regex',
