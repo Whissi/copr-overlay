@@ -8,7 +8,7 @@ goal is to emit GLSL or MSL that looks like it was written by a human and not
 awkward IR/assembly-like code.}
 
 Name:           SPIRV-Cross
-Version:        1.4.363.0
+Version:        1.4.370.0
 Release:        2%{?dist}.whissi
 Summary:        A tool designed for parsing and converting SPIR-V to other shader languages
 
