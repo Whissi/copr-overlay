@@ -1,5 +1,5 @@
 Name:           ibfupdater
-Version:        1.0.1
+Version:        1.1.0
 Release:        1%{?dist}.whissi
 Summary:        Update downloaded files with HTTP caching and versioned backups
 
@@ -50,6 +50,9 @@ python3 tests/integration.py -v
 %{_bindir}/ibfupdater
 
 %changelog
+* Mon Dec 21 2026 Thomas Deutschmann <whissi@whissi.de> - 1.1.0-1.whissi
+- Update to 1.1.0
+
 * Wed Nov 25 2026 Thomas Deutschmann <whissi@whissi.de> - 1.0.1-1.whissi
 - Update to 1.0.1
 
