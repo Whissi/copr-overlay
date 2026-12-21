@@ -1,0 +1,5 @@
+--- a/dd_rhelp-0.3.0/dd_rhelp.test
++++ b/dd_rhelp-0.3.0/dd_rhelp.test
+@@ -1572 +1572 @@
+-tmp=/tmp
++tmp=${TMPDIR:-/tmp}

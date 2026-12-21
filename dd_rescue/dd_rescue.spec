@@ -28,6 +28,8 @@ Patch2:         dd_rescue-rhelp-eof.patch
 Patch3:         dd_rescue-rhelp-test-status.patch
 # Explicit salts omit the OpenSSL header starting with OpenSSL 3
 Patch4:         dd_rescue-test-openssl4.patch
+# Keep the test data and rescue logs together on the selected filesystem
+Patch5:         dd_rescue-rhelp-test-tmpdir.patch
 
 BuildRequires:  autoconf
 # We require aclocal which is shipped with automake
@@ -102,8 +104,23 @@ install -D -m 755 dd_rhelp-%{rhelp_version}/dd_rhelp %{buildroot}%{_bindir}/dd_r
 
 %check
 make check RPM_OPT_FLAGS="%{optflags}" LIB=%{_lib}
-pushd dd_rhelp-%{rhelp_version}
-PATH="../:$PATH" bash ./dd_rhelp.test -s &&
+# dd_rhelp rejects volatile rescue logs. The suite expects each log beside
+# its output file, so select a non-tmpfs directory for both when possible.
+suite=dd_rhelp-%{rhelp_version}
+for dir in /tmp /var/tmp "$PWD"; do
+    fs=$(stat -f -c %%T "$dir")
+    [ "$fs" = tmpfs ] || break
+done
+if [ "$fs" = tmpfs ]; then
+    # On tmpfs-only builders allow tmpfs solely in a disposable test copy.
+    cp -a "$suite" dd_rhelp-test
+    suite=dd_rhelp-test
+    sed -i 's/^    if \[ "$logfile_fs" == "tmpfs" \] ||$/    if false ||/' "$suite/dd_rhelp"
+fi
+testdir=$(mktemp -d "$dir/dd_rhelp.XXXXXXXX")
+trap 'rm -rf "$testdir"' EXIT
+pushd "$suite"
+TMPDIR="$testdir" PATH="../:$PATH" bash ./dd_rhelp.test -s
 popd
 
 
