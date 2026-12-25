@@ -13,7 +13,8 @@ Source1:        rspamd.sysusers
 Source2:        rspamd.logrotate
 Source3:        sources.sha256
 Source4:        web-licenses.txt
-Source5:        https://www.gnu.org/licenses/gpl-3.0.txt
+# Full license text from https://www.gnu.org/licenses/gpl-3.0.txt
+Source5:        gpl-3.0.txt
 Source100:      https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.js#/bootstrap.bundle.js
 Source101:      https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.css#/bootstrap.css
 Source102:      https://cdn.jsdelivr.net/npm/codejar@5.0.0/dist/codejar.js#/codejar.js
