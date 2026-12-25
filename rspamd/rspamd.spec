@@ -3,7 +3,7 @@
 %global __requires_exclude ^librspamd-.*\.so.*$
 
 Name:           rspamd
-Version:        4.3.3
+Version:        4.3.4
 Release:        1%{?dist}.whissi
 Summary:        Fast, modular spam filtering system
 License:        Apache-2.0 AND BSD-1-Clause AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND CC0-1.0 AND ISC AND LGPL-3.0-only AND MIT AND MPL-2.0 AND Zlib AND LicenseRef-Fedora-Public-Domain
@@ -54,7 +54,7 @@ BuildRequires:  pkgconfig(libarchive)
 BuildRequires:  pkgconfig(libcurl)
 BuildRequires:  pkgconfig(icu-uc)
 BuildRequires:  pkgconfig(zlib)
-BuildRequires:  pkgconfig(libzstd) >= 1.5.4
+BuildRequires:  pkgconfig(libzstd) >= 1.6.0
 BuildRequires:  pkgconfig(libxxhash) >= 0.8.1
 BuildRequires:  pkgconfig(simdutf) >= 5.6.3
 BuildRequires:  fmt-devel >= 12.1.0
@@ -70,7 +70,7 @@ BuildRequires:  elfutils-devel
 BuildRequires:  systemd-rpm-macros
 Requires:       ca-certificates
 Requires:       logrotate
-Requires:       libzstd%{?_isa} >= 1.5.4
+Requires:       libzstd%{?_isa} >= 1.6.0
 Requires:       xxhash-libs%{?_isa} >= 0.8.1
 Requires:       simdutf%{?_isa} >= 5.6.3
 Requires:       fmt%{?_isa} >= 12.1.0
@@ -234,6 +234,10 @@ export PLUGINSDIR="$PWD/src/plugins/lua"
 %attr(0750,_rspamd,_rspamd) %dir %{_localstatedir}/log/rspamd
 
 %changelog
+* Fri Dec 25 2026 Thomas Deutschmann <whissi@whissi.de> - 4.3.4-1.whissi
+- Update to 4.3.4
+- Require system libzstd 1.6.0 or later
+
 * Fri Dec 11 2026 Thomas Deutschmann <whissi@whissi.de> - 4.3.3-1.whissi
 - Update to 4.3.3
 
