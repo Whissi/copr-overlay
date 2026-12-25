@@ -8,8 +8,8 @@ goal is to emit GLSL or MSL that looks like it was written by a human and not
 awkward IR/assembly-like code.}
 
 Name:           SPIRV-Cross
-Version:        1.4.363.0
-Release:        2%{?dist}.whissi
+Version:        1.4.370.0
+Release:        1%{?dist}.whissi
 Summary:        A tool designed for parsing and converting SPIR-V to other shader languages
 
 # Checking with `rg SPDX`,
@@ -105,6 +105,9 @@ rm -r %{buildroot}/%{_datadir}/spirv_cross_{c,core,cpp,glsl,hlsl,msl,reflect,uti
 %{_libdir}/libspirv-cross-c-shared.so.0{,.*}
 
 %changelog
+* Fri Dec 25 2026 Thomas Deutschmann <whissi@whissi.de> - 1.4.370.0-1.whissi
+- Update to 1.4.370.0
+
 * Mon Nov 23 2026 Thomas Deutschmann <whissi@whissi.de> - 1.4.363.0-2.whissi
 - Rebuild from Git-managed packaging sources
 
