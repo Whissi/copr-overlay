@@ -114,10 +114,10 @@ index 8030bcc..8193fb7 100644
  #include "libutil/cxx/file_util.hxx"
  #include "frozen/unordered_set.h"
 diff --git a/src/libserver/cfg_utils.cxx b/src/libserver/cfg_utils.cxx
-index 8d406be..eb81728 100644
+index b2c15e4..cac0ead 100644
 --- a/src/libserver/cfg_utils.cxx
 +++ b/src/libserver/cfg_utils.cxx
-@@ -70,11 +70,11 @@
+@@ -71,11 +71,11 @@
  #include <string>
  #include <string_view>
  #include <vector>
@@ -145,10 +145,10 @@ index 1a258bb..39d9b90 100644
  #include <vector>
  #include <cstring>
 diff --git a/src/libserver/css/css_parser.hxx b/src/libserver/css/css_parser.hxx
-index 245c60b..8f46996 100644
+index c5cf4c8..11a75bf 100644
 --- a/src/libserver/css/css_parser.hxx
 +++ b/src/libserver/css/css_parser.hxx
-@@ -27,7 +27,7 @@
+@@ -28,7 +28,7 @@
  #include "function2/function2.hpp"
  #include "css_tokeniser.hxx"
  #include "parse_error.hxx"
@@ -281,11 +281,11 @@ index 01a2a90..d524410 100644
  #include <cstddef>
  #include <string>
 diff --git a/src/libserver/html/html_tests.cxx b/src/libserver/html/html_tests.cxx
-index f05bfdf..531b064 100644
+index a759f56..d08303b 100644
 --- a/src/libserver/html/html_tests.cxx
 +++ b/src/libserver/html/html_tests.cxx
-@@ -20,7 +20,7 @@
- #include "libserver/task.h"
+@@ -23,7 +23,7 @@
+ #include "libmime/images.h"
  
  #include <vector>
 -#include "contrib/fmt/include/fmt/core.h"

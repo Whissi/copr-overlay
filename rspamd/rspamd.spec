@@ -3,7 +3,7 @@
 %global __requires_exclude ^librspamd-.*\.so.*$
 
 Name:           rspamd
-Version:        4.3.4
+Version:        4.3.5
 Release:        1%{?dist}.whissi
 Summary:        Fast, modular spam filtering system
 License:        Apache-2.0 AND BSD-1-Clause AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND CC0-1.0 AND ISC AND LGPL-3.0-only AND MIT AND MPL-2.0 AND Zlib AND LicenseRef-Fedora-Public-Domain
@@ -127,6 +127,9 @@ by Valkey or by an existing server.
 %autosetup -p1
 (cd %{_sourcedir} && sha256sum -c %{SOURCE3})
 
+# The 4.3.5 release tarball still identifies 4.3.4 as its release base.
+sed -i 's/^set(RSPAMD_RELEASE_BASE "4\.3\.4")$/set(RSPAMD_RELEASE_BASE "%{version}")/' CMakeLists.txt
+
 # Use system libraries rather than their bundled source copies.
 rm -rf contrib/{fmt,simdutf,snowball,doctest,xxhash,zstd,frozen,expected}
 
@@ -235,6 +238,10 @@ export PLUGINSDIR="$PWD/src/plugins/lua"
 %attr(0750,_rspamd,_rspamd) %dir %{_localstatedir}/log/rspamd
 
 %changelog
+* Fri Jan 01 2027 Thomas Deutschmann <whissi@whissi.de> - 4.3.5-1.whissi
+- Update to 4.3.5
+- Correct the release base so Rspamd reports a stable build
+
 * Fri Dec 25 2026 Thomas Deutschmann <whissi@whissi.de> - 4.3.4-1.whissi
 - Update to 4.3.4
 - Require system libzstd 1.6.0 or later
